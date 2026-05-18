@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 去背工具 - 使用說明</title>
+  <style>
+    :root {
+      --bg: #f7f8fc;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #4b5563;
+      --accent: #0f766e;
+      --code-bg: #f3f4f6;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      line-height: 1.7;
+      color: var(--text);
+      background: linear-gradient(180deg, #eef2ff 0%, var(--bg) 30%, var(--bg) 100%);
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 28px auto;
+      padding: 0 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+    h1, h2 { line-height: 1.3; margin-top: 1.4em; }
+    h1 { margin-top: 0; color: #111827; }
+    h2 { color: var(--accent); }
+    p, li { color: var(--muted); }
+    code {
+      font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+      background: var(--code-bg);
+      padding: 0.12em 0.34em;
+      border-radius: 6px;
+      color: #111827;
+    }
+    pre {
+      background: #0f172a;
+      color: #e5e7eb;
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow: auto;
+      border: 1px solid #1e293b;
+    }
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+    }
+    .cmd {
+      position: relative;
+      margin: 12px 0 16px;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      border: 1px solid #334155;
+      background: #111827;
+      color: #e5e7eb;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #1f2937; }
+    .copy-btn.done {
+      border-color: #16a34a;
+      color: #bbf7d0;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <article class="card">
+      <h1>AI 去背工具</h1>
+      <p>這是一個可直接批次執行的本地去背專案，會讀取 <code>input_files/</code> 的圖片，輸出透明 PNG 到 <code>output_files/</code>。</p>
+
+      <h2>功能重點</h2>
+      <ul>
+        <li>支援批次格式：<code>jpg</code>、<code>jpeg</code>、<code>png</code>、<code>webp</code></li>
+        <li>不縮圖、不裁切，保留原始尺寸與比例</li>
+        <li>主要針對黑底素材最佳化（貼圖、人像、文字、符號）</li>
+        <li>提供三種模式：<code>black</code>、<code>ai</code>、<code>hybrid / hybrid-safe</code>、<code>hybrid-clean</code></li>
+        <li>固定輸出檔名格式：<code>img_YYYYMMDD_HHMMSS_&lt;2 random chars&gt;.png</code></li>
+      </ul>
+
+      <h2>專案結構</h2>
+      <pre><code>.
+├── remove_bg.py
+├── requirements.txt
+├── README.md
+├── input_files/
+└── output_files/</code></pre>
+
+      <h2>環境需求</h2>
+      <ul>
+        <li>Python 3.11+</li>
+        <li>macOS（支援 Apple Silicon）</li>
+      </ul>
+
+      <h2>安裝</h2>
+      <h3>Conda（推薦，穩定優先）</h3>
+      <p>建議先用乾淨的 conda 環境再安裝套件，避免和系統 Python 或其他專案衝突。</p>
+      <div class="cmd"><button class="copy-btn" data-copy>複製</button><pre><code>conda create -n remove-bg python=3.11 -y
+conda activate remove-bg
+python -m pip install --upgrade pip
+pip install -r requirements.txt</code></pre></div>
+
+      <p>安裝完成後，先驗證環境：</p>
+      <div class="cmd"><button class="copy-btn" data-copy>複製</button><pre><code>python -V
+python -c "import PIL, numpy, rembg, onnxruntime; print('OK')"
+python remove_bg.py --help</code></pre></div>
+
+      <h3>venv（可選）</h3>
+      <div class="cmd"><button class="copy-btn" data-copy>複製</button><pre><code>python -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt</code></pre></div>
+
+      <h2>使用方式</h2>
+      <ol>
+        <li>把要處理的圖片放到 <code>input_files/</code></li>
+        <li>
+          執行推薦指令 <span class="tag">推薦！！</span>（已驗證適合你的素材，兼顧去背與文字保留）：
+          <div class="cmd"><button class="copy-btn" data-copy>複製</button><pre><code>python remove_bg.py --mode hybrid-safe --model birefnet-general --fg-threshold 240 --bg-threshold 10 --erode-size 2 --black-threshold 22 --black-softness 16 --black-sat-threshold 26 --black-adaptive-boost 6 --outline-white-threshold 235 --detail-edge-threshold 10 --detail-chroma-threshold 16 --detail-contrast-threshold 8 --text-core-alpha-floor 252 --text-preserve-alpha-floor 252 --edge-smooth-radius 1.2 --edge-despike-strength 0.55</code></pre></div>
+        </li>
+        <li>到 <code>output_files/</code> 查看結果</li>
+      </ol>
+
+      <p>若你遇到「不是背景的圖案和文字被去除」，可改用更保守模式：</p>
+      <div class="cmd"><button class="copy-btn" data-copy>複製</button><pre><code>python remove_bg.py --mode hybrid-safe --model birefnet-general --fg-threshold 240 --bg-threshold 10 --erode-size 2 --black-threshold 34 --black-softness 26 --black-sat-threshold 52 --black-adaptive-boost 16 --outline-white-threshold 220 --detail-edge-threshold 16 --detail-chroma-threshold 24 --detail-contrast-threshold 14</code></pre></div>
+
+      <p>若你遇到「邊緣黑線不平滑、刺刺感」，使用平滑版本：</p>
+      <div class="cmd"><button class="copy-btn" data-copy>複製</button><pre><code>python remove_bg.py --mode hybrid-safe --model birefnet-general --fg-threshold 240 --bg-threshold 10 --erode-size 2 --black-threshold 34 --black-softness 26 --black-sat-threshold 52 --black-adaptive-boost 16 --outline-white-threshold 220 --detail-edge-threshold 16 --detail-chroma-threshold 24 --detail-contrast-threshold 14 --edge-smooth-radius 1.6 --edge-despike-strength 0.72</code></pre></div>
+
+      <h2>其他常用指令</h2>
+      <p>黑底快速模式：</p>
+      <div class="cmd"><button class="copy-btn" data-copy>複製</button><pre><code>python remove_bg.py --mode black --black-threshold 32 --black-softness 24</code></pre></div>
+
+      <p>預設執行：</p>
+      <div class="cmd"><button class="copy-btn" data-copy>複製</button><pre><code>python remove_bg.py</code></pre></div>
+
+      <p>合併九張圖檢驗結果指令（淡色隨機背景、九宮格輸出）：</p>
+      <div class="cmd"><button class="copy-btn" data-copy>複製</button><pre><code>python -c "from pathlib import Path; from PIL import Image; import random; files=sorted([p for p in Path('output_files').glob('*.png') if p.is_file()])[:9]; assert len(files)&gt;=9, 'output_files 需要至少 9 張 png'; imgs=[Image.open(p).convert('RGBA') for p in files]; W=max(i.width for i in imgs); H=max(i.height for i in imgs); palette=[(244,232,255),(232,242,255),(232,250,244),(255,245,232),(255,238,242),(245,245,232),(236,240,255),(240,236,255),(236,250,250),(255,240,235),(240,255,245),(250,240,255),(238,246,255),(255,244,238)]; rng=random.Random(); bg_colors=rng.sample(palette,9) if len(palette)&gt;=9 else [rng.choice(palette) for _ in range(9)]; canvas=Image.new('RGB',(W*3,H*3),(255,255,255)); [canvas.paste(Image.new('RGB',(W,H),bg_colors[k]),((k%3)*W,(k//3)*H)) or canvas.paste(img,((k%3)*W+(W-img.width)//2,(k//3)*H+(H-img.height)//2),img) for k,img in enumerate(imgs)]; canvas.save('output_files/nine_grid_collage_soft.png','PNG'); print('saved: output_files/nine_grid_collage_soft.png')"</code></pre></div>
+
+      <h2>參數說明（黑底品質相關）</h2>
+      <ul>
+        <li><code>--black-threshold</code>：越大越積極去除深色背景</li>
+        <li><code>--black-softness</code>：越大邊緣越柔和</li>
+        <li><code>--black-sat-threshold</code>：越大越容易去除低飽和暗色背景</li>
+        <li><code>--black-adaptive-boost</code>：依圖片邊界亮度自動補強黑底判斷</li>
+        <li><code>--outline-white-threshold</code>：白線圈選區判斷門檻</li>
+        <li><code>--detail-edge-threshold</code>：邊緣保護門檻（越低越容易保留細線文字）</li>
+        <li><code>--detail-chroma-threshold</code>：彩色細節保護門檻</li>
+        <li><code>--detail-contrast-threshold</code>：局部對比保護門檻（越低越保守）</li>
+        <li><code>--edge-smooth-radius</code>：邊緣平滑半徑（越大越平滑）</li>
+        <li><code>--edge-despike-strength</code>：邊緣去毛刺強度（越大越不刺）</li>
+        <li><code>--text-core-alpha-floor</code>：黑色字體核心保護透明度下限（越大越不會被挖空）</li>
+        <li><code>--text-preserve-alpha-floor</code>：文字筆劃保色區透明度下限（越大越接近實心）</li>
+      </ul>
+
+      <h2>執行行為</h2>
+      <ul>
+        <li>逐檔輸出進度 log</li>
+        <li>單張壞檔會略過，不中斷整批</li>
+        <li>不覆蓋既有輸出檔</li>
+      </ul>
+
+      <h2>注意事項</h2>
+      <ul>
+        <li><code>ai</code>/<code>hybrid</code> 首次執行可能較慢（會下載模型）</li>
+        <li>若環境安裝異常，建議使用乾淨虛擬環境重新安裝</li>
+      </ul>
+    </article>
+  </main>
+  <script>
+    (function () {
+      var buttons = document.querySelectorAll('[data-copy]');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          var wrap = btn.closest('.cmd');
+          var code = wrap ? wrap.querySelector('pre code') : null;
+          if (!code) return;
+          var text = code.innerText;
+          try {
+            await navigator.clipboard.writeText(text);
+            var old = btn.textContent;
+            btn.textContent = '已複製';
+            btn.classList.add('done');
+            setTimeout(function () {
+              btn.textContent = old;
+              btn.classList.remove('done');
+            }, 1200);
+          } catch (e) {
+            btn.textContent = '複製失敗';
+            setTimeout(function () { btn.textContent = '複製'; }, 1200);
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
